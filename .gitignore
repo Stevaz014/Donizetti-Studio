@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+dist/
+
+# Tauri / Rust
+src-tauri/target/
+
+# Python AI Sidecar & Local Models
+python-ai/.venv/
+python-ai/__pycache__/
+*.pyc
+models/
+
+# macOS
+.DS_Store
+*.dmg
+*.app
