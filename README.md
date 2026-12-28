@@ -1,62 +1,79 @@
-# Donizetti Studio
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="Donizetti Studio Logo" width="112" />
+</p>
 
-> Studio di produzione podcast open-source per macOS: **editing da testo e voice cloning** stile Descript unito a **timeline multitraccia e mastering broadcast** stile Hindenburg, senza abbonamenti.
+<h1 align="center">Donizetti Studio</h1>
 
-Dedicato a **Gaetano Donizetti**, maestro bergamasco della voce umana.
-
----
-
-## Funzionalità principali (Architettura)
-
-- **Modalità `Script → Voce`:** Scrivi lo script e genera il parlato con la tua voce campionata (in locale su Apple Silicon o tramite API BYOK opzionale).
-- **Modalità `Registra & Edita`:** Trascrizione sincronizzata con `whisper.cpp` / `mlx-whisper`, pulizia rapida di silenzi e filler words, tagli audio direttamente dal testo.
-- **Mastering Broadcast (`FFmpeg`):** Riduzione rumore, High-Pass Filter, EQ vocale, compressore e normalizzazione automatica a **-16 LUFS** (stereo) / **-19 LUFS** (mono).
-- **AI Copilot Integrato:** Supporto a **Ollama** (locale) o API esterne per generare scalette, titoli, capitoli e show notes.
+<p align="center">
+  Open-source macOS podcast studio combining <strong>Descript-style text editing &amp; local voice cloning</strong> with <strong>Logic Pro / Hindenburg-style multitrack recording &amp; broadcast mastering</strong> — with zero subscriptions.
+</p>
 
 ---
 
-## Stack Tecnologico
+Dedicated to **Gaetano Donizetti**, the Bergamo-born master of the human voice.
 
-- **Desktop & Audio Engine:** Rust + [Tauri 2](https://v2.tauri.app/) + FFmpeg
-- **Interfaccia Studio:** React + TypeScript + Tailwind CSS
-- **Motore AI Locale (opzionale):** Python Sidecar (MLX / Whisper / F5-TTS / Fish Speech)
+## Features
+
+- **`Script → Voice` Mode:** Write your script and synthesize speech using your own cloned voice sample or built-in Italian preset voices (`f5-tts` / `piper-tts` locally on Apple Silicon).
+- **`Record & Edit` Mode:** Multichannel live recording via native CoreAudio (`cpal` + `hound`) with per-track Record Arm (`R`) and physical channel selection (`Ch 1`, `Ch 2`, ...), plus local transcription via `mlx-whisper`.
+- **Broadcast Mastering (`FFmpeg`):** One-click audio chain with High-Pass Filter (`80 Hz`), noise reduction (`afftdn`), voice EQ presets, compressor, and loudness normalization (`-16 LUFS` stereo / `-19 LUFS` mono).
+- **Integrated AI Copilot:** Connect **Ollama** (100% local) or external APIs to draft scripts, clean filler words, and generate episode titles, chapters, and show notes.
+- **GitHub Releases Update Checker:** Built-in version check against `Stevaz014/Donizetti-Studio` releases.
 
 ---
 
-## Sviluppo locale (macOS Apple Silicon)
+## Tech Stack
 
-### Prerequisiti
+- **Desktop Shell & Audio Engine:** Rust + [Tauri 2](https://v2.tauri.app/) + CoreAudio (`cpal`) + FFmpeg
+- **Studio UI:** React + TypeScript + Tailwind CSS
+- **Local AI Sidecar (optional):** Python (`mlx-whisper`, `f5-tts`, `piper-tts`)
+
+---
+
+## macOS Installation (`.dmg`)
+
+1. Download `Donizetti Studio_0.1.0_aarch64.dmg` from the [Releases](https://github.com/Stevaz014/Donizetti-Studio/releases) page.
+2. Open the `.dmg` and drag **Donizetti Studio** into your *Applications* folder.
+
+> **Apple Silicon Note (M1/M2/M3/M4):** Since the app is not yet signed with an Apple Developer ID, macOS may show *"Donizetti Studio.app is damaged and can't be opened"* on first launch. To clear the browser quarantine flag once, run in Terminal:
+> ```bash
+> xattr -cr "/Applications/Donizetti Studio.app"
+> ```
+
+---
+
+## Local Development
+
+### Prerequisites
 - Node.js 20+
 - Rust (`rustup` / `cargo`)
 - FFmpeg (`brew install ffmpeg`)
 
-### Avvio in sviluppo
+### Run in Development
 ```bash
 npm install
 npm run tauri dev
 ```
 
-### Installazione su macOS (`.dmg`)
-Scarica `Donizetti Studio_0.1.0_aarch64.dmg` dalla pagina [Releases](https://github.com/Stevaz014/Donizetti-Studio/releases) e trascina **Donizetti Studio** nella cartella *Applicazioni*.
-
-> **Nota per Apple Silicon (M1/M2/M3/M4):** Non essendo ancora firmata con Apple Developer ID, al primo avvio macOS potrebbe mostrare l'avviso *"L'app è danneggiata e dovrebbe essere spostata nel Cestino"*. Per sbloccarla una sola volta, esegui nel Terminale:
-> ```bash
-> xattr -cr "/Applications/Donizetti Studio.app"
-> ```
-
-### Generazione installer `.dmg`
+### Enable Local AI Sidecar (Optional)
 ```bash
-npm run tauri build
+cd python-ai
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 ```
-Il file `.dmg` verrà generato in `src-tauri/target/release/bundle/dmg/`.
+
+### Build `.dmg` Installer
+```bash
+npm run tauri build -- --bundles dmg
+```
+The `.dmg` bundle will be generated in `src-tauri/target/release/bundle/dmg/`.
 
 ---
 
 ## Roadmap
 
-- [ ] **Aggiornamento automatico nativo (`tauri-plugin-updater`):** sostituzione automatica dell'app in-app tramite `latest.json` su GitHub Releases e firma crittografica dei pacchetti.
-- [ ] **Riproduzione multitraccia sincronizzata:** playback diretto delle tracce registrate, importate e sintetizzate con Mute, Solo e Volume in tempo reale.
-- [ ] **Test / Anteprima voci pre-campionate:** pulsante di ascolto rapido nel pannello Voce per provare subito i preset italiani prima di generare un intero blocco.
-- [ ] **Model Manager in-app:** download guidato con un clic dei modelli AI locali (`mlx-whisper`, `f5-tts`, `piper-tts`).
-- [ ] **Esportazione avanzata:** auto-ducking automatico della sigla e scrittura capitoli nei metadati del file finale.
-
+- [ ] **Native Auto-Updater (`tauri-plugin-updater`):** In-app automatic updates via `latest.json` on GitHub Releases with signed bundles.
+- [ ] **Synchronized Multitrack Playback:** Real-time Web Audio / CoreAudio playback for recorded, imported, and synthesized tracks with live Mute, Solo, and Volume.
+- [ ] **Preset Voice Preview / Test:** Quick listen button in the Voice panel to audition built-in preset voices before generating a full block.
+- [ ] **In-App Model Manager:** One-click download manager for local AI models (`mlx-whisper`, `f5-tts`, `piper-tts`).
+- [ ] **Advanced Export:** Automatic music/intro auto-ducking and chapter metadata embedding.
