@@ -36,6 +36,14 @@ npm install
 npm run tauri dev
 ```
 
+### Installazione su macOS (`.dmg`)
+Scarica `Donizetti Studio_0.1.0_aarch64.dmg` dalla pagina [Releases](https://github.com/Stevaz014/Donizetti-Studio/releases) e trascina **Donizetti Studio** nella cartella *Applicazioni*.
+
+> **Nota per Apple Silicon (M1/M2/M3/M4):** Non essendo ancora firmata con Apple Developer ID, al primo avvio macOS potrebbe mostrare l'avviso *"L'app è danneggiata e dovrebbe essere spostata nel Cestino"*. Per sbloccarla una sola volta, esegui nel Terminale:
+> ```bash
+> xattr -cr "/Applications/Donizetti Studio.app"
+> ```
+
 ### Generazione installer `.dmg`
 ```bash
 npm run tauri build
@@ -48,6 +56,7 @@ Il file `.dmg` verrà generato in `src-tauri/target/release/bundle/dmg/`.
 
 - [ ] **Aggiornamento automatico nativo (`tauri-plugin-updater`):** sostituzione automatica dell'app in-app tramite `latest.json` su GitHub Releases e firma crittografica dei pacchetti.
 - [ ] **Riproduzione multitraccia sincronizzata:** playback diretto delle tracce registrate, importate e sintetizzate con Mute, Solo e Volume in tempo reale.
+- [ ] **Test / Anteprima voci pre-campionate:** pulsante di ascolto rapido nel pannello Voce per provare subito i preset italiani prima di generare un intero blocco.
 - [ ] **Model Manager in-app:** download guidato con un clic dei modelli AI locali (`mlx-whisper`, `f5-tts`, `piper-tts`).
 - [ ] **Esportazione avanzata:** auto-ducking automatico della sigla e scrittura capitoli nei metadati del file finale.
 
