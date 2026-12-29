@@ -32,7 +32,7 @@ Dedicated to **Gaetano Donizetti**, the Bergamo-born master of the human voice.
 
 ## macOS Installation (`.dmg`)
 
-1. Download `Donizetti Studio_0.1.2_aarch64.dmg` from the [Releases](https://github.com/Stevaz014/Donizetti-Studio/releases) page.
+1. Download `Donizetti Studio_0.1.3_aarch64.dmg` from the [Releases](https://github.com/Stevaz014/Donizetti-Studio/releases) page.
 2. Open the `.dmg` and drag **Donizetti Studio** into your *Applications* folder.
 
 > **Apple Silicon Note (M1/M2/M3/M4):** Since the app is not yet signed with an Apple Developer ID, macOS may show *"Donizetti Studio.app is damaged and can't be opened"* on first launch. To clear the browser quarantine flag once, run in Terminal:

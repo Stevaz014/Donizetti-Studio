@@ -274,3 +274,8 @@ pub fn trim_audio_segments(
 
     Ok(output_path)
 }
+
+#[tauri::command]
+pub fn read_audio_bytes(path: String) -> Result<Vec<u8>, String> {
+    std::fs::read(&path).map_err(|e| format!("Impossibile leggere il file audio '{}': {}", path, e))
+}

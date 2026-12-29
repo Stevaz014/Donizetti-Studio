@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { TopBar } from "./components/TopBar";
@@ -183,6 +183,8 @@ export function App() {
   const [masteringStatus, setMasteringStatus] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [envStatus, setEnvStatus] = useState<EnvStatus | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioObjectUrlRef = useRef<string | null>(null);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(
     null,
   );
@@ -387,6 +389,54 @@ export function App() {
     }
   };
 
+  const playAudioFile = async (filePath: string) => {
+    try {
+      const bytes = await invoke<number[]>("read_audio_bytes", {
+        path: filePath,
+      });
+      const blob = new Blob([new Uint8Array(bytes)], { type: "audio/wav" });
+      if (audioObjectUrlRef.current) {
+        URL.revokeObjectURL(audioObjectUrlRef.current);
+      }
+      const url = URL.createObjectURL(blob);
+      audioObjectUrlRef.current = url;
+
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => setIsPlaying(false);
+      setIsPlaying(true);
+      await audio.play();
+    } catch (err) {
+      setIsPlaying(false);
+      setStatusBanner(`Riproduzione: ${String(err)}`);
+    }
+  };
+
+  const handleTogglePlay = () => {
+    if (isPlaying) {
+      audioRef.current?.pause();
+      setIsPlaying(false);
+      return;
+    }
+
+    const activeBlock = blocks.find((b) => b.id === activeBlockId);
+    const firstBlockWithAudio = blocks.find((b) => b.audioPath && !b.isCut);
+    const firstTrackWithFile = tracks.find((t) => t.filePath && !t.muted);
+    const targetPath =
+      activeBlock?.audioPath ??
+      firstBlockWithAudio?.audioPath ??
+      firstTrackWithFile?.filePath;
+
+    if (targetPath) {
+      void playAudioFile(targetPath);
+    } else {
+      setIsPlaying(true);
+    }
+  };
+
   const handleGenerateVoiceForBlock = async (id: string) => {
     const block = blocks.find((b) => b.id === id);
     const voice = voiceProfiles.find((v) => v.id === selectedVoiceId);
@@ -422,6 +472,7 @@ export function App() {
         ),
       );
       setStatusBanner(res.message);
+      await playAudioFile(res.output_path);
     } catch (err) {
       setBlocks((prev) =>
         prev.map((b) => (b.id === id ? { ...b, isGenerating: false } : b)),
@@ -486,6 +537,7 @@ export function App() {
       });
       setMasteringStatus(`${res.message} → ${res.output_path}`);
       setStatusBanner(res.message);
+      await playAudioFile(res.output_path);
     } catch (err) {
       setMasteringStatus(`Errore mastering: ${String(err)}`);
     }
@@ -499,9 +551,11 @@ export function App() {
         onModeChange={setMode}
         isPlaying={isPlaying}
         isRecording={isRecording}
-        onTogglePlay={() => setIsPlaying((p) => !p)}
+        onTogglePlay={handleTogglePlay}
         onToggleRecord={handleToggleRecord}
         onResetPlayhead={() => {
+          audioRef.current?.pause();
+          if (audioRef.current) audioRef.current.currentTime = 0;
           setIsPlaying(false);
           setCurrentTime(0);
         }}

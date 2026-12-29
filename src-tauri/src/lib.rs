@@ -13,6 +13,7 @@ pub fn run() {
             audio::probe_audio,
             audio::master_audio,
             audio::trim_audio_segments,
+            audio::read_audio_bytes,
             recorder::list_audio_inputs,
             recorder::start_multitrack_recording,
             recorder::stop_multitrack_recording,
