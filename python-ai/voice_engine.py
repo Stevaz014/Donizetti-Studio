@@ -92,7 +92,9 @@ def cmd_synthesize(
             return 1
 
         model_name = preset or "it_IT-paola-medium"
-        models_dir = os.path.join(os.path.dirname(__file__), "models")
+        models_dir = os.path.expanduser(
+            "~/Library/Application Support/Donizetti Studio/models"
+        )
         os.makedirs(models_dir, exist_ok=True)
         model_path = os.path.join(models_dir, f"{model_name}.onnx")
 
@@ -101,7 +103,7 @@ def cmd_synthesize(
                 json.dumps(
                     {
                         "error": (
-                            f"Modello preset '{model_name}.onnx' non trovato in python-ai/models/. "
+                            f"Modello preset '{model_name}.onnx' non trovato in {models_dir}. "
                             "Scaricalo da HuggingFace (rhasspy/piper-voices) per usarlo offline."
                         )
                     }

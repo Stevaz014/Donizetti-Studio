@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::process::Command;
+use tauri::Manager;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct AiSidecarStatus {
@@ -26,31 +27,48 @@ pub struct SynthesisResult {
     pub message: String,
 }
 
-fn resolve_sidecar_paths() -> (String, PathBuf) {
+fn resolve_sidecar_paths(app: &tauri::AppHandle) -> (String, PathBuf) {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let candidates = [
+    let mut candidates = vec![
         cwd.join("python-ai"),
         cwd.join("..").join("python-ai"),
     ];
+
+    if let Ok(res_dir) = app.path().resource_dir() {
+        candidates.push(res_dir.join("python-ai"));
+    }
 
     let sidecar_dir = candidates
         .into_iter()
         .find(|p| p.join("voice_engine.py").exists())
         .unwrap_or_else(|| PathBuf::from("python-ai"));
 
-    let venv_python = sidecar_dir.join(".venv").join("bin").join("python3");
-    let python_bin = if venv_python.exists() {
-        venv_python.to_string_lossy().to_string()
-    } else {
-        "/usr/bin/python3".to_string()
-    };
+    let mut venv_candidates = vec![sidecar_dir.join(".venv").join("bin").join("python3")];
+    if let Some(home) = std::env::var_os("HOME") {
+        venv_candidates.push(
+            PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("Donizetti Studio")
+                .join("python-ai")
+                .join(".venv")
+                .join("bin")
+                .join("python3"),
+        );
+    }
+
+    let python_bin = venv_candidates
+        .into_iter()
+        .find(|p| p.exists())
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_else(|| "/usr/bin/python3".to_string());
 
     (python_bin, sidecar_dir.join("voice_engine.py"))
 }
 
 #[tauri::command]
-pub fn check_ai_sidecar() -> Result<AiSidecarStatus, String> {
-    let (python_bin, script_path) = resolve_sidecar_paths();
+pub fn check_ai_sidecar(app: tauri::AppHandle) -> Result<AiSidecarStatus, String> {
+    let (python_bin, script_path) = resolve_sidecar_paths(&app);
     if !script_path.exists() {
         return Err(format!(
             "Script AI non trovato in {}",
@@ -84,10 +102,11 @@ pub fn check_ai_sidecar() -> Result<AiSidecarStatus, String> {
 
 #[tauri::command]
 pub fn transcribe_audio_local(
+    app: tauri::AppHandle,
     input_path: String,
     language: Option<String>,
 ) -> Result<Vec<TranscriptSegment>, String> {
-    let (python_bin, script_path) = resolve_sidecar_paths();
+    let (python_bin, script_path) = resolve_sidecar_paths(&app);
     let lang = language.unwrap_or_else(|| "it".to_string());
 
     let output = Command::new(&python_bin)
@@ -114,13 +133,14 @@ pub fn transcribe_audio_local(
 
 #[tauri::command]
 pub fn synthesize_voice_local(
+    app: tauri::AppHandle,
     text: String,
     ref_audio_path: String,
     output_path: String,
     engine: String,
     preset_id: Option<String>,
 ) -> Result<SynthesisResult, String> {
-    let (python_bin, script_path) = resolve_sidecar_paths();
+    let (python_bin, script_path) = resolve_sidecar_paths(&app);
 
     let mut args = vec![
         "synthesize".to_string(),
