@@ -78,13 +78,12 @@ def cmd_synthesize(
         return 1
 
     if engine == "local-piper":
-        if not check_pkg("piper"):
+        if not (check_pkg("piper") or check_pkg("piper_tts")):
             print(
                 json.dumps(
                     {
                         "error": (
-                            "piper-tts non installato in python-ai/.venv. "
-                            "Installalo con: pip install piper-tts"
+                            "Motore Piper non trovato nelle risorse dell'app."
                         )
                     }
                 )
@@ -92,19 +91,27 @@ def cmd_synthesize(
             return 1
 
         model_name = preset or "it_IT-paola-medium"
-        models_dir = os.path.expanduser(
+        bundled_dir = os.environ.get("DONIZETTI_VOICES_DIR", "")
+        user_models_dir = os.path.expanduser(
             "~/Library/Application Support/Donizetti Studio/models"
         )
-        os.makedirs(models_dir, exist_ok=True)
-        model_path = os.path.join(models_dir, f"{model_name}.onnx")
+        os.makedirs(user_models_dir, exist_ok=True)
 
-        if not os.path.exists(model_path):
+        candidates = []
+        if bundled_dir:
+            candidates.append(os.path.join(bundled_dir, f"{model_name}.onnx"))
+        candidates.append(os.path.join(user_models_dir, f"{model_name}.onnx"))
+
+        model_path = next((p for p in candidates if os.path.exists(p)), "")
+
+        if not model_path:
             print(
                 json.dumps(
                     {
                         "error": (
-                            f"Modello preset '{model_name}.onnx' non trovato in {models_dir}. "
-                            "Scaricalo da HuggingFace (rhasspy/piper-voices) per usarlo offline."
+                            f"Modello preset '{model_name}.onnx' non trovato. "
+                            f"La voce inclusa nell'app è 'it_IT-paola-medium'; "
+                            f"puoi mettere altri modelli .onnx in {user_models_dir}."
                         )
                     }
                 )
@@ -112,18 +119,24 @@ def cmd_synthesize(
             return 1
 
         import wave
-        from piper.voice import PiperVoice  # type: ignore
+        try:
+            from piper_tts.voice import PiperVoice  # type: ignore
+        except ImportError:
+            from piper.voice import PiperVoice  # type: ignore
 
         voice = PiperVoice.load(model_path)
         with wave.open(out_path, "wb") as wav_file:
-            voice.synthesize(text, wav_file)
+            if hasattr(voice, "synthesize_wav"):
+                voice.synthesize_wav(text, wav_file)
+            else:
+                voice.synthesize(text, wav_file)
 
         print(
             json.dumps(
                 {
                     "success": True,
                     "output_path": out_path,
-                    "message": f"Audio generato con voce preset '{model_name}'.",
+                    "message": f"Audio generato ({model_name}) → {out_path}",
                 }
             )
         )

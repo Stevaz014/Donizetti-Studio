@@ -4,6 +4,8 @@ dist/
 
 # Tauri / Rust
 src-tauri/target/
+src-tauri/resources/python-libs/
+src-tauri/resources/voices/
 
 # Python AI Sidecar & Local Models
 python-ai/.venv/

@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.1.1";
+export const APP_VERSION = "0.1.2";
 export const GITHUB_REPO = "Stevaz014/Donizetti-Studio";
 
 export interface UpdateCheckResult {

@@ -27,15 +27,16 @@ pub struct SynthesisResult {
     pub message: String,
 }
 
-fn resolve_sidecar_paths(app: &tauri::AppHandle) -> (String, PathBuf) {
+fn resolve_sidecar_paths(app: &tauri::AppHandle) -> (String, PathBuf, Option<PathBuf>, Option<PathBuf>) {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let mut candidates = vec![
         cwd.join("python-ai"),
         cwd.join("..").join("python-ai"),
     ];
 
-    if let Ok(res_dir) = app.path().resource_dir() {
-        candidates.push(res_dir.join("python-ai"));
+    let res_dir = app.path().resource_dir().ok();
+    if let Some(ref r) = res_dir {
+        candidates.push(r.join("python-ai"));
     }
 
     let sidecar_dir = candidates
@@ -63,12 +64,62 @@ fn resolve_sidecar_paths(app: &tauri::AppHandle) -> (String, PathBuf) {
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_else(|| "/usr/bin/python3".to_string());
 
-    (python_bin, sidecar_dir.join("voice_engine.py"))
+    let libs_candidates = [
+        res_dir.as_ref().map(|r| r.join("resources").join("python-libs")),
+        res_dir.as_ref().map(|r| r.join("python-libs")),
+        Some(cwd.join("src-tauri").join("resources").join("python-libs")),
+        Some(cwd.join("resources").join("python-libs")),
+    ];
+    let python_libs = libs_candidates
+        .into_iter()
+        .flatten()
+        .find(|p| p.exists());
+
+    let voices_candidates = [
+        res_dir.as_ref().map(|r| r.join("resources").join("voices")),
+        res_dir.as_ref().map(|r| r.join("voices")),
+        Some(cwd.join("src-tauri").join("resources").join("voices")),
+        Some(cwd.join("resources").join("voices")),
+    ];
+    let voices_dir = voices_candidates
+        .into_iter()
+        .flatten()
+        .find(|p| p.exists());
+
+    (
+        python_bin,
+        sidecar_dir.join("voice_engine.py"),
+        python_libs,
+        voices_dir,
+    )
+}
+
+fn build_python_command(
+    python_bin: &str,
+    script_path: &PathBuf,
+    python_libs: &Option<PathBuf>,
+    voices_dir: &Option<PathBuf>,
+) -> Command {
+    let mut cmd = Command::new(python_bin);
+    cmd.arg(script_path);
+    if let Some(libs) = python_libs {
+        let existing = std::env::var("PYTHONPATH").unwrap_or_default();
+        let combined = if existing.is_empty() {
+            libs.to_string_lossy().to_string()
+        } else {
+            format!("{}:{}", libs.to_string_lossy(), existing)
+        };
+        cmd.env("PYTHONPATH", combined);
+    }
+    if let Some(voices) = voices_dir {
+        cmd.env("DONIZETTI_VOICES_DIR", voices);
+    }
+    cmd
 }
 
 #[tauri::command]
 pub fn check_ai_sidecar(app: tauri::AppHandle) -> Result<AiSidecarStatus, String> {
-    let (python_bin, script_path) = resolve_sidecar_paths(&app);
+    let (python_bin, script_path, python_libs, voices_dir) = resolve_sidecar_paths(&app);
     if !script_path.exists() {
         return Err(format!(
             "Script AI non trovato in {}",
@@ -76,8 +127,7 @@ pub fn check_ai_sidecar(app: tauri::AppHandle) -> Result<AiSidecarStatus, String
         ));
     }
 
-    let output = Command::new(&python_bin)
-        .arg(&script_path)
+    let output = build_python_command(&python_bin, &script_path, &python_libs, &voices_dir)
         .arg("status")
         .output()
         .map_err(|e| format!("Errore avvio Python AI: {}", e))?;
@@ -106,11 +156,10 @@ pub fn transcribe_audio_local(
     input_path: String,
     language: Option<String>,
 ) -> Result<Vec<TranscriptSegment>, String> {
-    let (python_bin, script_path) = resolve_sidecar_paths(&app);
+    let (python_bin, script_path, python_libs, voices_dir) = resolve_sidecar_paths(&app);
     let lang = language.unwrap_or_else(|| "it".to_string());
 
-    let output = Command::new(&python_bin)
-        .arg(&script_path)
+    let output = build_python_command(&python_bin, &script_path, &python_libs, &voices_dir)
         .args(["transcribe", "--input", &input_path, "--language", &lang])
         .output()
         .map_err(|e| format!("Errore avvio trascrizione: {}", e))?;
@@ -140,7 +189,7 @@ pub fn synthesize_voice_local(
     engine: String,
     preset_id: Option<String>,
 ) -> Result<SynthesisResult, String> {
-    let (python_bin, script_path) = resolve_sidecar_paths(&app);
+    let (python_bin, script_path, python_libs, voices_dir) = resolve_sidecar_paths(&app);
 
     let mut args = vec![
         "synthesize".to_string(),
@@ -161,8 +210,7 @@ pub fn synthesize_voice_local(
         }
     }
 
-    let output = Command::new(&python_bin)
-        .arg(&script_path)
+    let output = build_python_command(&python_bin, &script_path, &python_libs, &voices_dir)
         .args(&args)
         .output()
         .map_err(|e| format!("Errore avvio sintesi vocale: {}", e))?;
