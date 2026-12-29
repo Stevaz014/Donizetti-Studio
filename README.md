@@ -72,8 +72,10 @@ The `.dmg` bundle will be generated in `src-tauri/target/release/bundle/dmg/`.
 
 ## Roadmap
 
+- [ ] **Guided Voice Sampling Wizard (Descript-style):** Built-in recording modal with a guided reading script to capture a clean 15–60s personal voice sample directly in-app.
+- [ ] **UI & Visual Polish:** Refined pro-audio color palette, theme customization, and enhanced waveform/timeline ergonomics.
 - [ ] **Native Auto-Updater (`tauri-plugin-updater`):** In-app automatic updates via `latest.json` on GitHub Releases with signed bundles.
-- [ ] **Synchronized Multitrack Playback:** Real-time Web Audio / CoreAudio playback for recorded, imported, and synthesized tracks with live Mute, Solo, and Volume.
+- [ ] **Full Multitrack Mixing Playback:** Simultaneous Web Audio / CoreAudio playback across all timeline tracks with live Mute, Solo, and Volume automation.
 - [ ] **Preset Voice Preview / Test:** Quick listen button in the Voice panel to audition built-in preset voices before generating a full block.
-- [ ] **In-App Model Manager:** One-click download manager for local AI models (`mlx-whisper`, `f5-tts`, `piper-tts`).
+- [ ] **In-App Model Manager:** One-click download manager for heavy local AI models (`mlx-whisper`, `f5-tts`).
 - [ ] **Advanced Export:** Automatic music/intro auto-ducking and chapter metadata embedding.
